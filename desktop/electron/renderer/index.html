@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DroidPad Desktop</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, Segoe UI, sans-serif; background:#0b1020; color:#eef2ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:32px; background:radial-gradient(circle at 15% 0%,#17264a 0,#0b1020 42%); }
+    .wrap { max-width:930px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:26px; }
+    h1 { margin:0; font-size:30px; letter-spacing:-.8px; } .sub { color:#9aa8c7; margin-top:7px; }
+    .pill { border:1px solid #315d4b; color:#8de0b0; background:#10291f; padding:9px 13px; border-radius:30px; font-size:13px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .card { background:#121a2d; border:1px solid #273550; border-radius:18px; padding:22px; box-shadow:0 18px 45px #0002; }
+    .card h2 { margin:0 0 8px; font-size:17px; } .muted { color:#93a2c2; font-size:13px; line-height:1.5; }
+    .code { font-size:35px; letter-spacing:7px; font-weight:800; text-align:center; margin:22px 0 5px; color:#9df0bb; }
+    .expiry { text-align:center; color:#93a2c2; font-size:12px; margin-bottom:18px; }
+    .qr { width:250px; height:250px; padding:10px; background:white; border-radius:14px; display:block; margin:0 auto 14px; object-fit:contain; }
+    .center { text-align:center; }
+    select,button { width:100%; border-radius:10px; border:1px solid #354766; background:#0c1425; color:#eef2ff; padding:12px; font-size:14px; }
+    button { cursor:pointer; background:#276749; border:0; font-weight:700; margin-top:10px; } button.secondary { background:#263650; }
+    .address { background:#0b1425; border:1px solid #273550; padding:11px 12px; border-radius:9px; margin-top:9px; font:12px Consolas,monospace; overflow-wrap:anywhere; }
+    .status { margin-top:12px; border-radius:10px; padding:13px; background:#0b1425; color:#9aa8c7; font-size:13px; }
+    .status.ok { color:#9df0bb; border:1px solid #28543e; } .status.bad { color:#ffb4b4; border:1px solid #704040; }
+    .input-monitor { margin-top:18px; }
+    .input-values { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+    .metric { background:#0b1425; border:1px solid #273550; border-radius:10px; padding:12px; }
+    .driver { margin-bottom:18px; border-left:4px solid #6b7a99; }
+    .driver.ok { border-left-color:#3ecf8e; } .driver.bad { border-left-color:#f5a524; }
+    .driver h2 { margin:0 0 6px; } .driver ol { margin:8px 0 0; padding-left:20px; color:#c3cde0; line-height:1.6; }
+    .metric.on { border-color:#3ecf8e; background:#10281f; }
+    .metric-label { color:#8293b2; font-size:10px; text-transform:uppercase; letter-spacing:1px; }
+    .metric-value { color:#e8f0ff; font:700 16px Consolas,monospace; margin-top:6px; }
+    .active-buttons { display:flex; flex-wrap:wrap; gap:7px; min-height:30px; margin-top:14px; }
+    .button-chip { padding:6px 10px; border-radius:7px; background:#234b3a; color:#a5f0c2; font:700 11px Consolas,monospace; }
+    .empty-chip { color:#8293b2; font-size:12px; }
+    .log { margin-top:18px; height:130px; overflow:auto; background:#080e19; border-radius:10px; padding:12px; color:#91a0bd; font:12px/1.6 Consolas,monospace; white-space:pre-wrap; }
+    @media(max-width:760px){body{padding:18px}.grid{grid-template-columns:1fr}header{align-items:flex-start;gap:12px;flex-direction:column}.qr{width:220px;height:220px}.input-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div><h1>🎮 DroidPad Desktop</h1><div class="sub">Pair your Android phone and use it as a PC game controller.</div></div>
+      <div class="pill" id="server-pill">Starting server…</div>
+    </header>
+    <section class="card driver" id="driver-card">
+      <h2 id="driver-title">Checking virtual controller…</h2>
+      <div class="muted" id="driver-detail"></div>
+      <ol id="driver-fix" hidden></ol>
+    </section>
+    <section class="grid">
+      <article class="card">
+        <h2>Scan to connect</h2>
+        <p class="muted">Open DroidPad on your Android phone, choose Scan QR, and scan this code. Both devices must be on the same Wi-Fi or phone hotspot.</p>
+        <img class="qr" id="qr" alt="DroidPad pairing QR code" />
+        <div class="center muted">One-time pairing code</div>
+        <div class="code" id="code">--------</div>
+        <div class="expiry" id="expiry">Code expires in 5 minutes</div>
+        <button id="refresh">Generate new pairing code</button>
+      </article>
+      <article class="card">
+        <h2>PC network address</h2>
+        <p class="muted">Select the network that your phone uses. If your laptop is connected to your phone's hotspot, choose the Wi-Fi adapter address shown here.</p>
+        <select id="address-select"></select>
+        <div class="address" id="endpoint">Waiting for network address…</div>
+        <button class="secondary" id="copy-address">Copy connection address</button>
+        <div style="height:18px"></div>
+        <h2>Connection status</h2>
+        <div class="status" id="connection-status">Waiting for an Android phone to pair…</div>
+        <div class="muted" style="margin-top:12px">Server: 0.0.0.0:8765 · Protocol version 1</div>
+      </article>
+    </section>
+    <section class="card input-monitor">
+      <h2>Live controller input</h2>
+      <p class="muted">Move either stick or press any button on the connected phone. Values update here when the desktop receives input.</p>
+      <div class="input-values">
+        <div class="metric"><div class="metric-label">Left stick</div><div class="metric-value" id="left-stick-value">X 0.00 · Y 0.00</div></div>
+        <div class="metric"><div class="metric-label">Right stick</div><div class="metric-value" id="right-stick-value">X 0.00 · Y 0.00</div></div>
+        <div class="metric"><div class="metric-label">Left trigger</div><div class="metric-value" id="left-trigger-value">0.00</div></div>
+        <div class="metric"><div class="metric-label">Right trigger</div><div class="metric-value" id="right-trigger-value">0.00</div></div>
+      </div>
+      <div class="muted" style="margin-top:14px">Currently pressed (buttons and triggers)</div>
+      <div class="active-buttons" id="active-buttons"><span class="empty-chip">Nothing pressed</span></div>
+    </section>
+    <section class="card" style="margin-top:18px">
+      <h2>Activity log</h2><div class="log" id="log">DroidPad is initializing…</div>
+    </section>
+  </main>
+  <script src="./renderer.js"></script>
+</body>
+</html>

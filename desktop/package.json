@@ -1,0 +1,85 @@
+{
+  "name": "droidpad-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DroidPad: use your Android phone as a Windows game controller",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "test-client": "tsx scripts/test-client.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "desktop": "npm run build:electron && electron .",
+    "gamepad-test": "tsx scripts/gamepad-test.ts",
+    "dist": "npm run build:electron && electron-builder --win --x64 --publish never",
+    "dist:dir": "npm run build:electron && electron-builder --win --x64 --dir --publish never"
+  },
+  "dependencies": {
+    "koffi": "^3.5.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/ws": "^8.5.12",
+    "electron": "^35.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "electron-builder": "^26.0.0"
+  },
+  "main": "dist-electron/desktop/electron/main.js",
+  "author": "DroidPad",
+  "build": {
+    "appId": "com.droidpad.desktop",
+    "productName": "DroidPad",
+    "copyright": "DroidPad",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "electron/renderer/**/*",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor",
+        "to": "vendor"
+      }
+    ],
+    "asarUnpack": [
+      "**/node_modules/koffi/**",
+      "**/node_modules/@koromix/**"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "DroidPad-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "DroidPad-Portable-${version}.${ext}"
+    }
+  }
+}
